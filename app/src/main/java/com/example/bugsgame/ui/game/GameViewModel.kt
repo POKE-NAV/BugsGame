@@ -9,17 +9,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * ViewModel игрового экрана.
- *
- * Связывает три вещи:
- * - SettingsRepository — откуда берутся пользовательские настройки;
- * - GameEngine — вся игровая логика;
- * - StateFlow — через который UI получает состояние.
- *
- * ViewModel не рисует и не знает про пиксели.
- * Он принимает уже готовые логические координаты тапа.
- */
 class GameViewModel(
     private val settingsRepository: SettingsRepository = SettingsRepository.shared,
 ) : ViewModel() {

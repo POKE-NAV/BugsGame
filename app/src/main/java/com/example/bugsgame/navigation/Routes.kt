@@ -4,10 +4,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 
 object Routes {
+    const val GAME = "game"
     const val REGISTRATION = "registration"
     const val RULES = "rules"
     const val AUTHORS = "authors"
@@ -21,6 +23,7 @@ data class NavItem(
 )
 
 val navItems = listOf(
+    NavItem(Routes.GAME, "Игра", Icons.Filled.PlayArrow),
     NavItem(Routes.REGISTRATION, "Регистрация", Icons.Filled.Person),
     NavItem(Routes.RULES, "Правила", Icons.Filled.Info),
     NavItem(Routes.AUTHORS, "Авторы", Icons.Filled.Face),

@@ -12,26 +12,26 @@ enum class BugType(
 ) {
     NORMAL(
         points = 1,
-        baseSpeed = 140f,
-        size = 100f,
+        baseSpeed = 220f,
+        size = 170f,
         spawnWeight = 70,
         lifetimeSec = null,
-        visualResId = R.drawable.normal_background
+        visualResId = R.mipmap.normal_foreground
     ),
     FAST(
         points = 3,
-        baseSpeed = 280f,
-        size = 75f,
+        baseSpeed = 400f,
+        size = 130f,
         spawnWeight = 25,
         lifetimeSec = null,
-        visualResId = R.drawable.fast_background
+        visualResId = R.mipmap.fast_foreground
     ),
     RARE(
         points = 5,
-        baseSpeed = 180f,
-        size = 60f,
+        baseSpeed = 280f,
+        size = 110f,
         spawnWeight = 5,
         lifetimeSec = 6f,
-        visualResId = R.drawable.rare_background
+        visualResId = R.mipmap.rare_foreground
     )
 }

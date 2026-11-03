@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import com.example.bugsgame.ui.game.GameRoute
 import com.example.bugsgame.ui.registration.RegistrationRoute
 import com.example.bugsgame.ui.authors.AuthorsScreen
 import com.example.bugsgame.ui.rules.RulesScreen
@@ -43,10 +44,11 @@ fun AppNavHost() {
             modifier = Modifier.padding(innerPadding),
         ) { page ->
             when (page) {
-                0 -> RegistrationRoute()
-                1 -> RulesScreen()
-                2 -> AuthorsScreen()
-                3 -> SettingsRoute()
+                0 -> GameRoute(isActive = pagerState.currentPage == 0)
+                1 -> RegistrationRoute()
+                2 -> RulesScreen()
+                3 -> AuthorsScreen()
+                4 -> SettingsRoute()
             }
         }
     }
