@@ -58,6 +58,7 @@ import kotlin.math.roundToInt
 @Composable
 fun GameScreen(
     state: GameEngineState,
+    activePlayerName: String?,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -130,6 +131,7 @@ fun GameScreen(
         when (state.phase) {
             GamePhase.READY -> StartOverlay(
                 state = state,
+                activePlayerName = activePlayerName,
                 onStart = onStart,
             )
 
@@ -209,9 +211,9 @@ private fun GameFieldCanvas(
             widthPx / GameField.WIDTH,
             heightPx / GameField.HEIGHT,
         )
-        val fieldWidthPx = GameField.WIDTH * scale
-        val fieldHeightPx = GameField.HEIGHT * scale
-        val offsetX = (widthPx - fieldWidthPx) / 2f
+        val fieldWidthPx = GameField.WIDTH * scale      //Реальная ширина поля после масштабирования
+        val fieldHeightPx = GameField.HEIGHT * scale    //Реальная высота поля после масштабирования
+        val offsetX = (widthPx - fieldWidthPx) / 2f     //Координаты игрового поля
         val offsetY = (heightPx - fieldHeightPx) / 2f
 
         Canvas(
@@ -359,6 +361,7 @@ private fun ImageBitmap.toCroppedBugSprite(): BugSprite {
 @Composable
 private fun StartOverlay(
     state: GameEngineState,
+    activePlayerName: String?,
     onStart: () -> Unit,
 ) {
     OverlayScrim {
@@ -380,7 +383,26 @@ private fun StartOverlay(
                 "до ${state.settings.maxBugs} жуков",
             style = MaterialTheme.typography.bodyMedium,
         )
-        Button(onClick = onStart) {
+
+        if (activePlayerName == null) {
+            Text(
+                text = "Сначала зарегистрируйтесь или выберите игрока " +
+                    "во вкладке «Игрок».",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        } else {
+            Text(
+                text = "Игрок: $activePlayerName",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        Button(
+            onClick = onStart,
+            enabled = activePlayerName != null,
+        ) {
             Text("Начать игру")
         }
     }

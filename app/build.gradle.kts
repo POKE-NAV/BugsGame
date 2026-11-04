@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -36,6 +37,29 @@ android {
     buildFeatures {
         compose = true
     }
+
+    sourceSets {
+        // JSON-схемы Room нужны MigrationTestHelper как assets в androidTest.
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
+}
+
+// JSON-схема Room экспортируется в app/schemas и коммитится в Git.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// Room 2.8.5 использует kotlinx-serialization 1.8.1, а lifecycle приносит 1.7.3.
+// Выравниваем версию, иначе MigrationTestHelper падает с AbstractMethodError.
+configurations.configureEach {
+    resolutionStrategy {
+        force(
+            "org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1",
+            "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.8.1",
+            "org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1",
+            "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.8.1",
+        )
+    }
 }
 
 dependencies {
@@ -45,6 +69,18 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     // viewModel() — получение ViewModel внутри composable
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // viewModelScope — корутины, привязанные к жизненному циклу ViewModel
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+
+    // Room: локальная база данных
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+
+    // Koin: внедрение зависимостей
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
+    implementation(libs.koin.androidx.compose)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -61,6 +97,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.room.testing)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")

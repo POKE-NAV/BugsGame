@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -12,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.example.bugsgame.ui.game.GameRoute
+import com.example.bugsgame.ui.records.RecordsRoute
 import com.example.bugsgame.ui.registration.RegistrationRoute
 import com.example.bugsgame.ui.authors.AuthorsScreen
 import com.example.bugsgame.ui.rules.RulesScreen
@@ -33,7 +35,14 @@ fun AppNavHost() {
                             scope.launch { pagerState.animateScrollToPage(index) }
                         },
                         icon = { Icon(item.icon, contentDescription = item.title) },
-                        label = { Text(item.title) },
+                        label = {
+                            Text(
+                                text = item.title,
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        },
+                        alwaysShowLabel = false,
                     )
                 }
             }
@@ -43,12 +52,13 @@ fun AppNavHost() {
             state = pagerState,
             modifier = Modifier.padding(innerPadding),
         ) { page ->
-            when (page) {
-                0 -> GameRoute(isActive = pagerState.currentPage == 0)
-                1 -> RegistrationRoute()
-                2 -> RulesScreen()
-                3 -> AuthorsScreen()
-                4 -> SettingsRoute()
+            when (navItems[page].route) {
+                Routes.GAME -> GameRoute(isActive = pagerState.currentPage == 0)
+                Routes.REGISTRATION -> RegistrationRoute()
+                Routes.RULES -> RulesScreen()
+                Routes.AUTHORS -> AuthorsScreen()
+                Routes.RECORDS -> RecordsRoute()
+                Routes.SETTINGS -> SettingsRoute()
             }
         }
     }

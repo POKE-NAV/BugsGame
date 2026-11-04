@@ -7,6 +7,5 @@ data class Player(
     val fio: String = "",
     val gender: String = "",
     val course: String = "",
-    val difficultyIndex: Int = 0,
     val birthDate: LocalDate? = null,
 )

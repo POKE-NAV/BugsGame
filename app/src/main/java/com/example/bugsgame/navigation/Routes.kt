@@ -1,6 +1,7 @@
 package com.example.bugsgame.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
@@ -13,6 +14,7 @@ object Routes {
     const val REGISTRATION = "registration"
     const val RULES = "rules"
     const val AUTHORS = "authors"
+    const val RECORDS = "records"
     const val SETTINGS = "settings"
 }
 
@@ -24,8 +26,9 @@ data class NavItem(
 
 val navItems = listOf(
     NavItem(Routes.GAME, "Игра", Icons.Filled.PlayArrow),
-    NavItem(Routes.REGISTRATION, "Регистрация", Icons.Filled.Person),
+    NavItem(Routes.REGISTRATION, "Игрок", Icons.Filled.Person),
     NavItem(Routes.RULES, "Правила", Icons.Filled.Info),
     NavItem(Routes.AUTHORS, "Авторы", Icons.Filled.Face),
+    NavItem(Routes.RECORDS, "Рекорды", Icons.AutoMirrored.Filled.List),
     NavItem(Routes.SETTINGS, "Настройки", Icons.Filled.Settings),
 )

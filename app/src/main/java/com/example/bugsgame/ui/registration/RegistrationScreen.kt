@@ -1,7 +1,6 @@
 package com.example.bugsgame.ui.registration
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,9 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -19,10 +22,11 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -40,15 +44,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.bugsgame.model.Player
 import com.example.bugsgame.model.zodiacFor
 import com.example.bugsgame.ui.theme.BugsGameTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import kotlin.math.roundToInt
 
 private val FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
@@ -59,13 +64,29 @@ fun RegistrationScreen(
     onFioChanged: (String) -> Unit,
     onGenderChanged: (String) -> Unit,
     onCourseChanged: (String) -> Unit,
-    onDifficultyChanged: (Int) -> Unit,
     onBirthDateChanged: (LocalDate?) -> Unit,
+    onSave: () -> Unit,
+    onSelectPlayer: (Player) -> Unit,
+    onDeletePlayer: (Player) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showSummary by rememberSaveable { mutableStateOf(false) }
+    var showPlayersDialog by rememberSaveable { mutableStateOf(false) }
+
+    if (showPlayersDialog) {
+        PlayersDialog(
+            players = state.savedPlayers,
+            activePlayerId = state.activePlayer?.id,
+            onSelect = {
+                onSelectPlayer(it)
+                showPlayersDialog = false
+            },
+            onDelete = onDeletePlayer,
+            onDismiss = { showPlayersDialog = false },
+        )
+    }
 
     if (showSummary) {
         RegistrationSummary(state = state, onBack = { showSummary = false })
@@ -78,6 +99,14 @@ fun RegistrationScreen(
             .padding(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            state.activePlayer?.let { player ->
+                Text(
+                    text = "Сейчас играет: ${player.fio}",
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Bugs game")
                 TextField(
@@ -126,36 +155,6 @@ fun RegistrationScreen(
                                 expanded = false
                             }
                         )
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Выберите сложность!")
-                Slider(
-                    value = state.difficultyIndex.toFloat(),
-                    onValueChange = { onDifficultyChanged(it.roundToInt()) },
-                    valueRange = 0f..(RegistrationOptions.difficulties.size - 1).toFloat(),
-                    steps = RegistrationOptions.difficulties.size - 2,
-                    modifier = Modifier.fillMaxWidth(),
-                    thumb = {
-                        Box(
-                            modifier = Modifier
-                                .size(18.dp)
-                                .background(
-                                    shape = CircleShape,
-                                    color = Color.Blue
-                                )
-                        )
-                    }
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    RegistrationOptions.difficulties.forEach { difficult ->
-                        Text(difficult)
                     }
                 }
             }
@@ -214,6 +213,15 @@ fun RegistrationScreen(
             }
         }
 
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            state.error?.let { error ->
+                Text(text = error, color = MaterialTheme.colorScheme.error)
+            }
+            state.message?.let { message ->
+                Text(text = message, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -236,10 +244,23 @@ fun RegistrationScreen(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(onClick = { showSummary = true }) {
-                Text("Регистрация")
+            Button(
+                onClick = onSave,
+                enabled = !state.isSaving,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(if (state.isSaving) "Сохранение…" else "Сохранить игрока")
+            }
+            OutlinedButton(
+                onClick = { showPlayersDialog = true },
+                enabled = state.savedPlayers.isNotEmpty(),
+            ) {
+                Text("Выбрать")
+            }
+            TextButton(onClick = { showSummary = true }) {
+                Text("Сводка")
             }
         }
     }
@@ -273,10 +294,58 @@ private fun RegistrationSummary(
         Text("Фио: ${state.fio}")
         Text("Пол: ${state.gender}")
         Text("Курс: ${state.course}")
-        Text("Сложность: ${RegistrationOptions.difficulties[state.difficultyIndex]}")
         Text("Дата рождения: ${state.birthDate?.format(FORMATTER) ?: ""}")
         Button(onClick = onBack) { Text("Назад") }
     }
+}
+
+@Composable
+private fun PlayersDialog(
+    players: List<Player>,
+    activePlayerId: Long?,
+    onSelect: (Player) -> Unit,
+    onDelete: (Player) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Выберите игрока") },
+        text = {
+            if (players.isEmpty()) {
+                Text("Список пуст. Сохраните первого игрока.")
+            } else {
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(players, key = { it.id }) { player ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(player) }
+                                .padding(8.dp),
+                        ) {
+                            Text(
+                                text = if (player.id == activePlayerId) {
+                                    "${player.fio} (выбран)"
+                                } else {
+                                    player.fio
+                                },
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(player.course)
+                            TextButton(onClick = { onDelete(player) }) {
+                                Text("Удалить")
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Закрыть") }
+        },
+    )
 }
 
 @Preview(showBackground = true, showSystemUi = true)
@@ -288,8 +357,10 @@ private fun RegistrationScreenPreview() {
             onFioChanged = {},
             onGenderChanged = {},
             onCourseChanged = {},
-            onDifficultyChanged = {},
             onBirthDateChanged = {},
+            onSave = {},
+            onSelectPlayer = {},
+            onDeletePlayer = {},
         )
     }
 }

@@ -4,12 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun RegistrationRoute(
     modifier: Modifier = Modifier,
-    viewModel: RegistrationViewModel = viewModel(),
+    viewModel: RegistrationViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -18,8 +18,10 @@ fun RegistrationRoute(
         onFioChanged = viewModel::onFioChanged,
         onGenderChanged = viewModel::onGenderChanged,
         onCourseChanged = viewModel::onCourseChanged,
-        onDifficultyChanged = viewModel::onDifficultyChanged,
         onBirthDateChanged = viewModel::onBirthDateChanged,
+        onSave = viewModel::savePlayer,
+        onSelectPlayer = viewModel::selectPlayer,
+        onDeletePlayer = viewModel::deletePlayer,
         modifier = modifier,
     )
 }

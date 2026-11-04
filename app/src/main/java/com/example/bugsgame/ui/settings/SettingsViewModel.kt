@@ -15,13 +15,13 @@ class SettingsViewModel(
     private val _settings = MutableStateFlow(repository.load())
     val settings: StateFlow<GameSettings> = _settings.asStateFlow()
 
-    fun onGameSpeedChanged(value: Int) = update { it.copy(gameSpeed = value) }
+    fun onGameSpeedChanged(value: Int) = update { it.copy(gameSpeed = value.coerceIn(1, 3)) }
 
     fun onMaxBugsChanged(value: Int) = update { it.copy(maxBugs = value.coerceIn(1, 20)) }
 
     fun onBonusIntervalChanged(value: Int) = update { it.copy(bonusIntervalSec = value) }
 
-    fun onRoundDurationChanged(value: Int) = update { it.copy(roundDurationSec = value) }
+    fun onRoundDurationChanged(value: Int) = update { it.copy(roundDurationSec = value.coerceIn(30, 60)) }
 
     fun onReset() {
         _settings.value = repository.reset()

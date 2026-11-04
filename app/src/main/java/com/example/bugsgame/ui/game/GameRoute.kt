@@ -10,15 +10,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bugsgame.model.game.GamePhase
+import org.koin.androidx.compose.koinViewModel
+
 @Composable
 fun GameRoute(
     isActive: Boolean,
     modifier: Modifier = Modifier,
-    viewModel: GameViewModel = viewModel(),
+    viewModel: GameViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val activePlayer by viewModel.activePlayer.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // Если приложение ушло в фон — ставим игру на паузу.
@@ -67,6 +69,7 @@ fun GameRoute(
 
     GameScreen(
         state = state,
+        activePlayerName = activePlayer?.fio,
         onStart = viewModel::startGame,
         onPause = viewModel::pause,
         onResume = viewModel::resume,
