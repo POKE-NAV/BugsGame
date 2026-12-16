@@ -17,22 +17,29 @@ class GameEngine(
     private var elapsedSec: Float = 0f                          //Сколько секунд прошло с начала раунда
     private var spawnCooldownSec: Float = 0f                    //Таймер обычного спавна
     private var bonusCooldownSec: Float = 0f                    //Таймер появления редкого жука
+    private var goldenCooldownSec: Float = 0f                   //Таймер появления золотого тарантула
+    private var goldRatePerGram: Double? = null                 //Курс золота ЦБ для очков золотого жука
     private var currentSettings: GameSettings = GameSettings()  //Настройки текущего раунда
     private var bugs: MutableList<Bug> = mutableListOf()        //Список жуков
 
     //Начало нового раунда
-    fun startRound(settings: GameSettings) {
+    fun startRound(
+        settings: GameSettings,
+        goldRatePerGram: Double? = null,
+    ) {
         currentSettings = settings.copy(
             gameSpeed = settings.gameSpeed.coerceAtLeast(1),
             maxBugs = settings.maxBugs.coerceAtLeast(1),
             bonusIntervalSec = settings.bonusIntervalSec.coerceAtLeast(1),
             roundDurationSec = settings.roundDurationSec.coerceAtLeast(1),
         )
+        this.goldRatePerGram = goldRatePerGram
 
         nextBugId = 1L
         elapsedSec = 0f
         spawnCooldownSec = GameConfig.SPAWN_INTERVAL_SEC
         bonusCooldownSec = currentSettings.bonusIntervalSec.toFloat()
+        goldenCooldownSec = GameConfig.GOLD_BUG_INTERVAL_SEC
         bugs = mutableListOf()
 
         val initialBugs = minOf(
@@ -92,7 +99,7 @@ class GameEngine(
             bugs.remove(hitBug)
 
             val updatedStats = state.stats.copy(
-                score = state.stats.score + hitBug.type.points,
+                score = state.stats.score + hitBug.points,
                 hits = state.stats.hits + 1,
             )
 
@@ -103,7 +110,7 @@ class GameEngine(
 
             return TapResult.Hit(
                 bug = hitBug,
-                points = hitBug.type.points,
+                points = hitBug.points,
             )
         }
 
@@ -133,6 +140,11 @@ class GameEngine(
         if (state.phase == GamePhase.PAUSED) {
             publishState(phase = GamePhase.RUNNING)
         }
+    }
+
+    //Обновляет курс золота ЦБ для будущих спавнов золотых жуков
+    fun updateGoldRate(ratePerGram: Double?) {
+        goldRatePerGram = ratePerGram
     }
 
     //Движение жука
@@ -190,6 +202,7 @@ class GameEngine(
             speed = bug.speed,
             size = bug.size,
             remainingLifetimeSec = bug.remainingLifetimeSec,
+            rewardPoints = bug.rewardPoints,
         )
     }
 
@@ -211,15 +224,18 @@ class GameEngine(
             speed = bug.speed,
             size = bug.size,
             remainingLifetimeSec = updatedRemaining,
+            rewardPoints = bug.rewardPoints,
         )
     }
 
     //Обновление таймера спавна новых жуков
     private fun updateSpawning(dtSec: Float) {
+        val regularBugsCount = bugs.count { it.type != BugType.GOLDEN }
+
         spawnCooldownSec -= dtSec
 
         if (spawnCooldownSec <= 0f &&
-            bugs.size < currentSettings.maxBugs
+            regularBugsCount < currentSettings.maxBugs
         ) {
             bugs += createBug(initial = false)
             spawnCooldownSec = GameConfig.SPAWN_INTERVAL_SEC
@@ -231,12 +247,26 @@ class GameEngine(
             bonusCooldownSec = currentSettings.bonusIntervalSec.toFloat()
 
             val rareCount = bugs.count { it.type == BugType.RARE }
-            val hasFreeSlot = bugs.size < currentSettings.maxBugs
+            val hasFreeSlot = bugs.count { it.type != BugType.GOLDEN } < currentSettings.maxBugs
 
             if (rareCount < GameConfig.MAX_RARE_ON_FIELD && hasFreeSlot) {
                 bugs += createBug(
                     initial = false,
                     forcedType = BugType.RARE,
+                )
+            }
+        }
+
+        // Золотой тарантул появляется каждые 20 секунд независимо от лимита обычных жуков.
+        goldenCooldownSec -= dtSec
+
+        if (goldenCooldownSec <= 0f) {
+            goldenCooldownSec = GameConfig.GOLD_BUG_INTERVAL_SEC
+
+            if (bugs.none { it.type == BugType.GOLDEN }) {
+                bugs += createBug(
+                    initial = false,
+                    forcedType = BugType.GOLDEN,
                 )
             }
         }
@@ -291,6 +321,11 @@ class GameEngine(
             ),
             size = type.size,
             remainingLifetimeSec = type.lifetimeSec,
+            rewardPoints = if (type == BugType.GOLDEN) {
+                GameConfig.goldPoints(goldRatePerGram)
+            } else {
+                null
+            },
         )
     }
 
@@ -299,8 +334,9 @@ class GameEngine(
         val rareCount = bugs.count { it.type == BugType.RARE }
 
         val allowedTypes = BugType.entries.filter { type ->
-            type != BugType.RARE ||
-                rareCount < GameConfig.MAX_RARE_ON_FIELD
+            type != BugType.GOLDEN &&
+                (type != BugType.RARE ||
+                    rareCount < GameConfig.MAX_RARE_ON_FIELD)
         }
 
         val totalWeight = allowedTypes.sumOf { it.spawnWeight }

@@ -21,6 +21,7 @@ fun GameRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val activePlayer by viewModel.activePlayer.collectAsStateWithLifecycle()
+    val goldRate by viewModel.goldRate.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // Если приложение ушло в фон — ставим игру на паузу.
@@ -70,6 +71,7 @@ fun GameRoute(
     GameScreen(
         state = state,
         activePlayerName = activePlayer?.fio,
+        goldRate = goldRate,
         onStart = viewModel::startGame,
         onPause = viewModel::pause,
         onResume = viewModel::resume,

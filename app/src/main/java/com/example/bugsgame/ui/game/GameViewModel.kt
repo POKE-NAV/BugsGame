@@ -5,11 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.example.bugsgame.data.SettingsRepository
 import com.example.bugsgame.data.repository.ActivePlayerStore
 import com.example.bugsgame.data.repository.GameSessionRepository
+import com.example.bugsgame.data.repository.GoldRateRepository
+import com.example.bugsgame.model.GoldRate
 import com.example.bugsgame.model.Player
 import com.example.bugsgame.model.game.GameEngine
 import com.example.bugsgame.model.game.GameEngineState
 import com.example.bugsgame.model.game.GamePhase
 import com.example.bugsgame.model.game.TapResult
+import com.example.bugsgame.widget.GoldWidgetUpdater
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +22,8 @@ import kotlin.math.roundToInt
 class GameViewModel(
     private val sessionRepository: GameSessionRepository,
     private val activePlayerStore: ActivePlayerStore,
+    private val goldRateRepository: GoldRateRepository,
+    private val goldWidgetUpdater: GoldWidgetUpdater,
     private val settingsRepository: SettingsRepository = SettingsRepository.shared,
 ) : ViewModel() {
 
@@ -29,8 +34,16 @@ class GameViewModel(
 
     val activePlayer: StateFlow<Player?> = activePlayerStore.activePlayer
 
+    val goldRate: StateFlow<GoldRate?> = goldRateRepository.goldRate
+
     private var roundPlayer: Player? = null
     private var sessionSaved = false
+
+    init {
+        // Сразу подставляем кэшированный курс, если он есть, и обновляем из сети.
+        engine.updateGoldRate(goldRateRepository.goldRate.value?.ratePerGram)
+        refreshGoldRate()
+    }
 
     fun startGame() {
         val player = activePlayerStore.activePlayer.value ?: return
@@ -38,8 +51,20 @@ class GameViewModel(
         roundPlayer = player
         sessionSaved = false
 
-        engine.startRound(settingsRepository.load())
+        engine.startRound(
+            settings = settingsRepository.load(),
+            goldRatePerGram = goldRateRepository.goldRate.value?.ratePerGram,
+        )
         publishState()
+    }
+
+    private fun refreshGoldRate() {
+        viewModelScope.launch {
+            goldRateRepository.refresh().onSuccess { rate ->
+                engine.updateGoldRate(rate.ratePerGram)
+                goldWidgetUpdater.updateAll(rate)
+            }
+        }
     }
 
     fun restart() {

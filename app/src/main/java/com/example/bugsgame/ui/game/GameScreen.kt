@@ -44,11 +44,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.example.bugsgame.model.GoldRate
 import com.example.bugsgame.model.game.BugType
+import com.example.bugsgame.model.game.GameConfig
 import com.example.bugsgame.model.game.GameEngineState
 import com.example.bugsgame.model.game.GameField
 import com.example.bugsgame.model.game.GamePhase
 import com.example.bugsgame.model.game.TapResult
+import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.ceil
@@ -59,6 +62,7 @@ import kotlin.math.roundToInt
 fun GameScreen(
     state: GameEngineState,
     activePlayerName: String?,
+    goldRate: GoldRate?,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -69,12 +73,14 @@ fun GameScreen(
     val normalSprite = rememberBugSprite(BugType.NORMAL.visualResId)
     val fastSprite = rememberBugSprite(BugType.FAST.visualResId)
     val rareSprite = rememberBugSprite(BugType.RARE.visualResId)
+    val goldenSprite = rememberBugSprite(BugType.GOLDEN.visualResId)
 
-    val sprites = remember(normalSprite, fastSprite, rareSprite) {
+    val sprites = remember(normalSprite, fastSprite, rareSprite, goldenSprite) {
         mapOf(
             BugType.NORMAL to normalSprite,
             BugType.FAST to fastSprite,
             BugType.RARE to rareSprite,
+            BugType.GOLDEN to goldenSprite,
         )
     }
 
@@ -132,6 +138,7 @@ fun GameScreen(
             GamePhase.READY -> StartOverlay(
                 state = state,
                 activePlayerName = activePlayerName,
+                goldRate = goldRate,
                 onStart = onStart,
             )
 
@@ -362,6 +369,7 @@ private fun ImageBitmap.toCroppedBugSprite(): BugSprite {
 private fun StartOverlay(
     state: GameEngineState,
     activePlayerName: String?,
+    goldRate: GoldRate?,
     onStart: () -> Unit,
 ) {
     OverlayScrim {
@@ -381,6 +389,20 @@ private fun StartOverlay(
         Text(
             text = "Раунд ${state.settings.roundDurationSec} с · " +
                 "до ${state.settings.maxBugs} жуков",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            text = if (goldRate != null) {
+                "Золото ЦБ: ${formatGoldRate(goldRate.ratePerGram)} ₽/г (${goldRate.date})"
+            } else {
+                "Золото ЦБ: загрузка курса…"
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = "Каждые ${GameConfig.GOLD_BUG_INTERVAL_SEC.toInt()} с появляется золотой " +
+                "тарантул: очки пропорциональны курсу золота ЦБ.",
             style = MaterialTheme.typography.bodyMedium,
         )
 
@@ -484,3 +506,12 @@ private fun formatTime(remainingSec: Float): String {
 // Форматирует точность в строку с одним знаком после запятой и знаком процента.
 private fun formatAccuracy(value: Double): String =
     String.format(Locale.US, "%.1f%%", value)
+
+// Форматирует курс золота в строку вида "9 753,47".
+private fun formatGoldRate(ratePerGram: Double): String {
+    val format = NumberFormat.getNumberInstance(Locale.forLanguageTag("ru-RU")).apply {
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }
+    return format.format(ratePerGram)
+}

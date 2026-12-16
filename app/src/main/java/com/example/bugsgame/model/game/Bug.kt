@@ -11,10 +11,14 @@ class Bug(
     val directionRad: Float,                    //Направление движения в радианах
     val speed: Float,                           //Скорость жука
     val size: Float,                            //Размер жука
-    val remainingLifetimeSec: Float? = null     //Остаток жизни в секундах
+    val remainingLifetimeSec: Float? = null,    //Остаток жизни в секундах
+    val rewardPoints: Int? = null               //Динамические очки (например, у золотого жука — от курса золота)
 ) {
     val radius: Float                           //Радиус жука
         get() = size / 2f
+
+    val points: Int                             //Сколько очков даёт жук
+        get() = rewardPoints ?: type.points
 
     val visualResId: Int                        //Ресурс типа жука
         get() = type.visualResId

@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">BugsGame</string>
+    <string name="widget_gold_label">Курс золота ЦБ</string>
+    <string name="widget_gold_description">Золотой шар с курсом золота ЦБ</string>
+    <string name="widget_gold_title">Золото ЦБ</string>
+    <string name="widget_gold_loading">загрузка…</string>
+    <string name="widget_gold_no_data">— ₽/г</string>
+    <string name="widget_gold_date">ЦБ на %1$s</string>
 </resources>

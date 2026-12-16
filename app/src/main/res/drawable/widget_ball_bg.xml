@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Основа шара: золотой градиент и обводка -->
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:angle="315"
+                android:centerColor="#FFFFC107"
+                android:endColor="#FFE65100"
+                android:startColor="#FFFFF59D"
+                android:type="linear" />
+            <stroke
+                android:width="3dp"
+                android:color="#FF8D5B00" />
+        </shape>
+    </item>
+
+    <!-- Блик в верхней левой части -->
+    <item
+        android:bottom="92dp"
+        android:left="28dp"
+        android:right="84dp"
+        android:top="18dp">
+        <shape android:shape="oval">
+            <solid android:color="#55FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

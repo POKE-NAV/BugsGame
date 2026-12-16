@@ -33,5 +33,13 @@ enum class BugType(
         spawnWeight = 5,
         lifetimeSec = 6f,
         visualResId = R.mipmap.rare_foreground
+    ),
+    GOLDEN(
+        points = 0,
+        baseSpeed = 260f,
+        size = 150f,
+        spawnWeight = 0,
+        lifetimeSec = 10f,
+        visualResId = R.drawable.golden_bug
     )
 }
