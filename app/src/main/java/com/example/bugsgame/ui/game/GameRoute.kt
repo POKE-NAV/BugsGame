@@ -6,11 +6,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.bugsgame.data.sensor.TiltMapper
 import com.example.bugsgame.model.game.GamePhase
+import kotlinx.coroutines.awaitCancellation
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -22,6 +27,29 @@ fun GameRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val activePlayer by viewModel.activePlayer.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+    val view = LocalView.current
+    val configuration = LocalConfiguration.current
+
+    // Передаём в ViewModel текущий поворот экрана для корректного маппинга наклона.
+    LaunchedEffect(configuration) {
+        viewModel.onDisplayRotationChanged(
+            view.display?.rotation ?: TiltMapper.ROTATION_0
+        )
+    }
+
+    // Слушаем датчик наклона только пока вкладка «Игра» активна и экран виден.
+    LaunchedEffect(isActive, lifecycleOwner) {
+        if (!isActive) return@LaunchedEffect
+
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.startTiltTracking()
+            try {
+                awaitCancellation()
+            } finally {
+                viewModel.stopTiltTracking()
+            }
+        }
+    }
 
     // Если приложение ушло в фон — ставим игру на паузу.
     DisposableEffect(lifecycleOwner) {

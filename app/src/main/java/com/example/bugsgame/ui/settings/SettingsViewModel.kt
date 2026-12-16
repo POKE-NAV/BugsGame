@@ -19,7 +19,13 @@ class SettingsViewModel(
 
     fun onMaxBugsChanged(value: Int) = update { it.copy(maxBugs = value.coerceIn(1, 20)) }
 
-    fun onBonusIntervalChanged(value: Int) = update { it.copy(bonusIntervalSec = value) }
+    fun onBonusIntervalChanged(value: Int) = update {
+        it.copy(bonusIntervalSec = value.coerceIn(5, 30))
+    }
+
+    fun onBonusGravityIntervalChanged(value: Int) = update {
+        it.copy(bonusGravityIntervalSec = value.coerceIn(5, 30))
+    }
 
     fun onRoundDurationChanged(value: Int) = update { it.copy(roundDurationSec = value.coerceIn(30, 60)) }
 

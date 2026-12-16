@@ -33,6 +33,7 @@ fun SettingsScreen(
     onGameSpeedChanged: (Int) -> Unit,
     onMaxBugsChanged: (Int) -> Unit,
     onBonusIntervalChanged: (Int) -> Unit,
+    onBonusGravityIntervalChanged: (Int) -> Unit,
     onRoundDurationChanged: (Int) -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
@@ -66,11 +67,18 @@ fun SettingsScreen(
             onValueChange = onMaxBugsChanged,
         )
         SettingSlider(
-            title = "Интервал появления бонусов, с",
+            title = "Интервал появления редкого жука, с",
             value = settings.bonusIntervalSec,
             range = 5f..30f,
             steps = 24,
             onValueChange = onBonusIntervalChanged,
+        )
+        SettingSlider(
+            title = "Интервал появления бонуса «Гравитация», с",
+            value = settings.bonusGravityIntervalSec,
+            range = 5f..30f,
+            steps = 24,
+            onValueChange = onBonusGravityIntervalChanged,
         )
         SettingSlider(
             title = "Длительность раунда, с",
@@ -147,6 +155,7 @@ private fun SettingsScreenPreview() {
             onGameSpeedChanged = {},
             onMaxBugsChanged = {},
             onBonusIntervalChanged = {},
+            onBonusGravityIntervalChanged = {},
             onRoundDurationChanged = {},
             onReset = {},
         )

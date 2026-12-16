@@ -18,6 +18,7 @@ fun SettingsRoute(
         onGameSpeedChanged = viewModel::onGameSpeedChanged,
         onMaxBugsChanged = viewModel::onMaxBugsChanged,
         onBonusIntervalChanged = viewModel::onBonusIntervalChanged,
+        onBonusGravityIntervalChanged = viewModel::onBonusGravityIntervalChanged,
         onRoundDurationChanged = viewModel::onRoundDurationChanged,
         onReset = viewModel::onReset,
         modifier = modifier,

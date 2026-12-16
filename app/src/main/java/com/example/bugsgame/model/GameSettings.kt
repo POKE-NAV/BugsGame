@@ -5,4 +5,5 @@ data class GameSettings(
     val maxBugs: Int = 5,
     val bonusIntervalSec: Int = 15,
     val roundDurationSec: Int = 60,
+    val bonusGravityIntervalSec: Int = 10,
 )

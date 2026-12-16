@@ -1,5 +1,11 @@
 package com.example.bugsgame.ui.game
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,7 +50,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.example.bugsgame.R
+import com.example.bugsgame.model.game.ActiveBonus
 import com.example.bugsgame.model.game.BugType
+import com.example.bugsgame.model.game.GameConfig
 import com.example.bugsgame.model.game.GameEngineState
 import com.example.bugsgame.model.game.GameField
 import com.example.bugsgame.model.game.GamePhase
@@ -53,6 +62,7 @@ import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 // Главный экран игры: собирает HUD, игровое поле и оверлеи состояний (старт, пауза, результат).
 @Composable
@@ -69,6 +79,17 @@ fun GameScreen(
     val normalSprite = rememberBugSprite(BugType.NORMAL.visualResId)
     val fastSprite = rememberBugSprite(BugType.FAST.visualResId)
     val rareSprite = rememberBugSprite(BugType.RARE.visualResId)
+    val coinImage = ImageBitmap.imageResource(R.drawable.coin)
+
+    val coinPulse by rememberInfiniteTransition(label = "bonusCoin").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "coinPulse",
+    )
 
     val sprites = remember(normalSprite, fastSprite, rareSprite) {
         mapOf(
@@ -97,10 +118,13 @@ fun GameScreen(
             GameFieldCanvas(
                 state = state,
                 sprites = sprites,
+                coinImage = coinImage,
+                coinPulse = coinPulse,
                 onTap = onTap,
                 onTapResult = { result ->
                     lastTapText = when (result) {
                         is TapResult.Hit -> "+${result.points}"
+                        is TapResult.BonusTaken -> "Бонус: гравитация!"
                         TapResult.Miss -> "Промах"
                         TapResult.Ignored -> ""
                     }
@@ -109,6 +133,20 @@ fun GameScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+            )
+        }
+
+        val activeBonus = state.activeBonus
+        if (activeBonus != null) {
+            ActiveBonusBanner(
+                activeBonus = activeBonus,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 80.dp)
+                    .pointerInput(Unit) {
+                        // Баннер не должен пропускать тапы в поле.
+                        detectTapGestures { }
+                    },
             )
         }
 
@@ -198,6 +236,8 @@ private fun GameHud(
 private fun GameFieldCanvas(
     state: GameEngineState,
     sprites: Map<BugType, BugSprite>,
+    coinImage: ImageBitmap,
+    coinPulse: Float,
     onTap: (Float, Float) -> TapResult,
     onTapResult: (TapResult) -> Unit,
     modifier: Modifier = Modifier,
@@ -293,6 +333,56 @@ private fun GameFieldCanvas(
                         )
                     }
                 }
+
+                // Монетка «Гравитация» поверх жуков
+                state.bonus?.let { bonus ->
+                    val centerX = offsetX + bonus.x * scale
+                    val centerY = offsetY + bonus.y * scale
+                    val pulsePhase = coinPulse * TWO_PI
+                    val pulse = 1f + 0.07f * sin(pulsePhase)
+                    val drawSize = bonus.radius * 2f * scale * pulse
+
+                    if (drawSize > 0f) {
+                        val destinationSize = IntSize(
+                            width = drawSize.roundToInt().coerceAtLeast(1),
+                            height = drawSize.roundToInt().coerceAtLeast(1),
+                        )
+
+                        withTransform({
+                            translate(
+                                left = centerX - drawSize / 2f,
+                                top = centerY - drawSize / 2f,
+                            )
+                            rotate(
+                                degrees = 6f * sin(pulsePhase),
+                                pivot = Offset(drawSize / 2f, drawSize / 2f),
+                            )
+                        }) {
+                            drawImage(
+                                image = coinImage,
+                                srcOffset = IntOffset.Zero,
+                                srcSize = IntSize(coinImage.width, coinImage.height),
+                                dstOffset = IntOffset.Zero,
+                                dstSize = destinationSize,
+                                filterQuality = FilterQuality.High,
+                            )
+                        }
+
+                        val ttlProgress = (bonus.remainingLifetimeSec / GameConfig.BONUS_TTL_SEC)
+                            .coerceIn(0f, 1f)
+                        val ringRadius = bonus.radius * scale * 1.14f
+
+                        drawArc(
+                            color = Color(0xFFFFA000),
+                            startAngle = -90f,
+                            sweepAngle = 360f * ttlProgress,
+                            useCenter = false,
+                            topLeft = Offset(centerX - ringRadius, centerY - ringRadius),
+                            size = Size(ringRadius * 2f, ringRadius * 2f),
+                            style = Stroke(width = 3.dp.toPx()),
+                        )
+                    }
+                }
             }
         }
     }
@@ -357,6 +447,35 @@ private fun ImageBitmap.toCroppedBugSprite(): BugSprite {
     )
 }
 
+// Баннер активного эффекта бонуса с обратным отсчётом.
+@Composable
+private fun ActiveBonusBanner(
+    activeBonus: ActiveBonus,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = String.format(
+            Locale.US,
+            "Гравитация: %.1f с",
+            activeBonus.remainingSec.coerceAtLeast(0f),
+        ),
+        modifier = modifier
+            .background(
+                color = Color(0xFFFFC107),
+                shape = RoundedCornerShape(12.dp),
+            )
+            .border(
+                width = 1.dp,
+                color = Color(0xFFB8860B),
+                shape = RoundedCornerShape(12.dp),
+            )
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        color = Color.Black,
+        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.labelLarge,
+    )
+}
+
 // Оверлей стартового экрана с правилами и кнопкой начала игры.
 @Composable
 private fun StartOverlay(
@@ -383,6 +502,20 @@ private fun StartOverlay(
                 "до ${state.settings.maxBugs} жуков",
             style = MaterialTheme.typography.bodyMedium,
         )
+        Text(
+            text = "Раз в ${state.settings.bonusGravityIntervalSec} с появляется монетка: " +
+                "собери её — жуки на ${GameConfig.BONUS_EFFECT_DURATION_SEC.toInt()} с " +
+                "попадут под гравитацию наклона телефона.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        if (!state.tiltAvailable) {
+            Text(
+                text = "Датчик наклона не найден — бонус «Гравитация» отключён.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
 
         if (activePlayerName == null) {
             Text(
@@ -484,3 +617,5 @@ private fun formatTime(remainingSec: Float): String {
 // Форматирует точность в строку с одним знаком после запятой и знаком процента.
 private fun formatAccuracy(value: Double): String =
     String.format(Locale.US, "%.1f%%", value)
+
+private val TWO_PI: Float = (2.0 * PI).toFloat()

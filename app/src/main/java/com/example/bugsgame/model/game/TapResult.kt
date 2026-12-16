@@ -6,6 +6,10 @@ sealed interface TapResult {
         val points: Int
     ): TapResult
 
+    data class BonusTaken(
+        val bonus: BonusItem
+    ): TapResult
+
     data object Miss: TapResult
     data object Ignored: TapResult
 }
